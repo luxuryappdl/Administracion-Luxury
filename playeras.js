@@ -1,3 +1,4 @@
+
 /* =========================================================
    DL LUXURY
    ADMINISTRACIÓN - PLAYERAS
@@ -16,15 +17,9 @@
    CARPETA:
    playeras
 
-   IMPORTANTE:
-   PLAYERAS SE MANEJA EXCLUSIVAMENTE AQUÍ.
-
-   NO USA:
-   - localStorage
-   - sessionStorage
-   - descuentos
-   - precio_original
-   - precio_final
+   DESCUENTO:
+   OPCIONAL
+   Si tiene descuento, también puede aparecer en ofertas.
 ========================================================= */
 
 (function () {
@@ -83,10 +78,6 @@
             console.log("========================================");
 
 
-            /* =============================================
-               VERIFICAR SUPABASE
-            ============================================= */
-
             if (!window.supabase) {
 
                 throw new Error(
@@ -95,10 +86,6 @@
 
             }
 
-
-            /* =============================================
-               CREAR CLIENTE
-            ============================================= */
 
             supabasePlayeras = window.supabase.createClient(
                 SUPABASE_URL,
@@ -114,16 +101,9 @@
             );
 
 
-            /* =============================================
-               CONFIGURAR IMAGEN
-            ============================================= */
-
             configurarImagen();
 
-
-            /* =============================================
-               CARGAR PRODUCTOS
-            ============================================= */
+            configurarDescuento();
 
             await cargarPlayeras();
 
@@ -203,6 +183,136 @@
 
 
     /* =====================================================
+       CONFIGURAR DESCUENTO
+    ===================================================== */
+
+    function configurarDescuento() {
+
+        const activarDescuento =
+            document.getElementById("activarDescuento");
+
+        const campoDescuento =
+            document.getElementById("campoDescuento");
+
+        const descuentoProducto =
+            document.getElementById("descuentoProducto");
+
+        const precioProducto =
+            document.getElementById("precioProducto");
+
+        const precioConDescuento =
+            document.getElementById("precioConDescuento");
+
+
+        if (
+            !activarDescuento ||
+            !campoDescuento ||
+            !descuentoProducto ||
+            !precioProducto
+        ) {
+
+            console.warn(
+                "No se encontraron todos los campos de descuento."
+            );
+
+            return;
+
+        }
+
+
+        /* =============================================
+           ACTIVAR / DESACTIVAR DESCUENTO
+        ============================================= */
+
+        activarDescuento.addEventListener(
+            "change",
+            function () {
+
+                campoDescuento.hidden =
+                    !activarDescuento.checked;
+
+
+                if (activarDescuento.checked) {
+
+                    descuentoProducto.focus();
+
+                } else {
+
+                    descuentoProducto.value = "";
+
+                }
+
+
+                calcularPrecioDescuento();
+
+            }
+        );
+
+
+        /* =============================================
+           CALCULAR PRECIO CON DESCUENTO
+        ============================================= */
+
+        function calcularPrecioDescuento() {
+
+            const precio =
+                Number(precioProducto.value) || 0;
+
+            const porcentaje =
+                Number(descuentoProducto.value) || 0;
+
+
+            if (
+                activarDescuento.checked &&
+                precio > 0 &&
+                porcentaje >= 1 &&
+                porcentaje <= 99
+            ) {
+
+                const precioFinal =
+                    precio - (precio * porcentaje / 100);
+
+
+                if (precioConDescuento) {
+
+                    precioConDescuento.textContent =
+                        "Precio original: " +
+                        formatearPrecio(precio) +
+                        " | Precio con descuento: " +
+                        formatearPrecio(precioFinal);
+
+                }
+
+            } else {
+
+                if (precioConDescuento) {
+
+                    precioConDescuento.textContent =
+                        "El precio descontado se calculará automáticamente.";
+
+                }
+
+            }
+
+        }
+
+
+        precioProducto.addEventListener(
+            "input",
+            calcularPrecioDescuento
+        );
+
+
+        descuentoProducto.addEventListener(
+            "input",
+            calcularPrecioDescuento
+        );
+
+
+    }
+
+
+    /* =====================================================
        OBTENER URL DE IMAGEN
     ===================================================== */
 
@@ -215,10 +325,6 @@
         }
 
 
-        /* =============================================
-           SI YA ES UNA URL
-        ============================================= */
-
         if (
             imagen.startsWith("http://") ||
             imagen.startsWith("https://")
@@ -229,18 +335,10 @@
         }
 
 
-        /* =============================================
-           NORMALIZAR RUTA
-        ============================================= */
-
         let ruta = imagen
             .replace(/^\/+/, "")
             .replace(/^productos\//, "");
 
-
-        /* =============================================
-           CREAR URL PÚBLICA
-        ============================================= */
 
         const {
             data
@@ -368,10 +466,6 @@
                 }
 
 
-                /* =========================================
-                   VALIDAR TIPO
-                ========================================= */
-
                 const tiposPermitidos = [
                     "image/jpeg",
                     "image/png",
@@ -397,10 +491,6 @@
 
                 }
 
-
-                /* =========================================
-                   VALIDAR TAMAÑO
-                ========================================= */
 
                 const maximo =
                     5 * 1024 * 1024;
@@ -711,6 +801,8 @@
                     genero,
                     descripcion,
                     precio,
+                    descuento,
+                    precio_final,
                     stock,
                     imagen,
                     activo,
@@ -864,10 +956,48 @@
             );
 
 
+        const precioOriginal =
+            Number(producto.precio) || 0;
+
+
+        const descuento =
+            Number(producto.descuento) || 0;
+
+
+        const precioFinal =
+            Number(producto.precio_final) ||
+            precioOriginal;
+
+
+        /* =============================================
+           PRECIO NORMAL / PRECIO CON DESCUENTO
+        ============================================= */
+
         const precio =
-            formatearPrecio(
-                producto.precio
-            );
+            descuento > 0
+                ? `
+                    <div class="precio-descuento">
+
+                        <span style="
+                            text-decoration:line-through;
+                            opacity:0.6;
+                        ">
+                            ${formatearPrecio(precioOriginal)}
+                        </span>
+
+                        <strong style="
+                            color:#c62828;
+                        ">
+                            ${formatearPrecio(precioFinal)}
+                        </strong>
+
+                        <span class="badge-descuento">
+                            -${descuento}%
+                        </span>
+
+                    </div>
+                  `
+                : formatearPrecio(precioOriginal);
 
 
         const stock =
@@ -899,22 +1029,22 @@
 
                     ${imagen
                 ? `
-                                <img
-                                    src="${escaparHTML(imagen)}"
-                                    alt="${nombre}"
-                                    loading="lazy"
-                                    onerror="
-                                        this.style.display='none';
-                                    "
-                                >
-                              `
+                    <img
+                        src="${escaparHTML(imagen)}"
+                        alt="${nombre}"
+                        loading="lazy"
+                        onerror="
+                            this.style.display='none';
+                        "
+                    >
+                  `
                 : `
-                                <div class="sin-imagen">
+                    <div class="sin-imagen">
 
-                                    <i class="fa-solid fa-image"></i>
+                        <i class="fa-solid fa-image"></i>
 
-                                </div>
-                              `
+                    </div>
+                  `
             }
 
                 </div>
@@ -997,6 +1127,56 @@
 
 
     /* =====================================================
+       RESTABLECER DESCUENTO
+    ===================================================== */
+
+    function restablecerDescuento() {
+
+        const activarDescuento =
+            document.getElementById("activarDescuento");
+
+        const campoDescuento =
+            document.getElementById("campoDescuento");
+
+        const descuentoProducto =
+            document.getElementById("descuentoProducto");
+
+        const precioConDescuento =
+            document.getElementById("precioConDescuento");
+
+
+        if (activarDescuento) {
+
+            activarDescuento.checked = false;
+
+        }
+
+
+        if (campoDescuento) {
+
+            campoDescuento.hidden = true;
+
+        }
+
+
+        if (descuentoProducto) {
+
+            descuentoProducto.value = "";
+
+        }
+
+
+        if (precioConDescuento) {
+
+            precioConDescuento.textContent =
+                "El precio descontado se calculará automáticamente.";
+
+        }
+
+    }
+
+
+    /* =====================================================
        ABRIR MODAL
     ===================================================== */
 
@@ -1046,6 +1226,9 @@
             formulario.reset();
 
         }
+
+
+        restablecerDescuento();
 
 
         if (inputImagen) {
@@ -1126,6 +1309,9 @@
         imagenNueva = null;
 
 
+        restablecerDescuento();
+
+
         if (imagenPreviewURL) {
 
             URL.revokeObjectURL(
@@ -1162,6 +1348,8 @@
                     genero,
                     descripcion,
                     precio,
+                    descuento,
+                    precio_final,
                     stock,
                     imagen,
                     activo,
@@ -1275,6 +1463,71 @@
                 data.stock ?? 0;
 
 
+            /* =============================================
+               RECUPERAR DESCUENTO
+            ============================================= */
+
+            const activarDescuento =
+                document.getElementById("activarDescuento");
+
+            const campoDescuento =
+                document.getElementById("campoDescuento");
+
+            const descuentoProducto =
+                document.getElementById("descuentoProducto");
+
+            const precioConDescuento =
+                document.getElementById("precioConDescuento");
+
+
+            const descuentoActual =
+                Number(data.descuento) || 0;
+
+
+            if (
+                activarDescuento &&
+                campoDescuento &&
+                descuentoProducto
+            ) {
+
+                activarDescuento.checked =
+                    descuentoActual > 0;
+
+
+                campoDescuento.hidden =
+                    descuentoActual <= 0;
+
+
+                descuentoProducto.value =
+                    descuentoActual > 0
+                        ? descuentoActual
+                        : "";
+
+
+                if (
+                    descuentoActual > 0 &&
+                    precioConDescuento
+                ) {
+
+                    const precioOriginal =
+                        Number(data.precio) || 0;
+
+                    const precioRebajado =
+                        Number(data.precio_final) ||
+                        precioOriginal;
+
+
+                    precioConDescuento.textContent =
+                        "Precio original: " +
+                        formatearPrecio(precioOriginal) +
+                        " | Precio con descuento: " +
+                        formatearPrecio(precioRebajado);
+
+                }
+
+            }
+
+
             const inputImagen =
                 document.getElementById(
                     "imagenProducto"
@@ -1385,6 +1638,38 @@
             );
 
 
+        /* =============================================
+           DESCUENTO OPCIONAL
+        ============================================= */
+
+        const activarDescuento =
+            document.getElementById(
+                "activarDescuento"
+            );
+
+
+        const descuentoInput =
+            document.getElementById(
+                "descuentoProducto"
+            );
+
+
+        const descuentoActivo =
+            activarDescuento?.checked || false;
+
+
+        const porcentajeDescuento =
+            descuentoActivo
+                ? Number(descuentoInput?.value) || 0
+                : 0;
+
+
+        const precioFinal =
+            descuentoActivo
+                ? precio - (precio * porcentajeDescuento / 100)
+                : precio;
+
+
         /* =================================================
            VALIDACIONES
         ================================================= */
@@ -1435,6 +1720,29 @@
             );
 
             return;
+
+        }
+
+
+        /* =============================================
+           VALIDAR DESCUENTO SI ESTÁ ACTIVADO
+        ============================================= */
+
+        if (descuentoActivo) {
+
+            if (
+                !Number.isFinite(porcentajeDescuento) ||
+                porcentajeDescuento < 1 ||
+                porcentajeDescuento > 99
+            ) {
+
+                alert(
+                    "El descuento debe estar entre 1% y 99%."
+                );
+
+                return;
+
+            }
 
         }
 
@@ -1494,7 +1802,7 @@
 
 
             /* =============================================
-               DATOS
+               DATOS DEL PRODUCTO
             ============================================= */
 
             const datosProducto = {
@@ -1508,6 +1816,16 @@
 
                 precio:
                     precio,
+
+                descuento:
+                    descuentoActivo
+                        ? porcentajeDescuento
+                        : 0,
+
+                precio_final:
+                    descuentoActivo
+                        ? Number(precioFinal.toFixed(2))
+                        : precio,
 
                 stock:
                     stock,
@@ -1934,20 +2252,6 @@
     function mostrarDetalle(
         id
     ) {
-
-        /*
-
-           Tu HTML actual todavía NO tiene
-           un modal #modalDetalle.
-
-           Por eso no intentamos abrir uno
-           que no existe.
-
-           Si después quieres el detalle al
-           hacer clic en una playera, te lo
-           agrego junto con su CSS.
-
-        */
 
         console.log(
             "Playera seleccionada:",
