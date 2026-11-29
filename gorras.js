@@ -1,3 +1,4 @@
+
 /* =========================================================
    DL LUXURY
    ADMINISTRACIÓN - GORRAS
@@ -16,20 +17,18 @@
    CARPETA:
    gorras
 
-   IMPORTANTE:
-   GORRAS SE MANEJA EXCLUSIVAMENTE AQUÍ.
-
-   NO USA:
-   - localStorage
-   - sessionStorage
-   - descuentos
-   - precio_final
-   - precio_original
+   FUNCIONES:
+   - Agregar gorras
+   - Editar gorras
+   - Eliminar gorras
+   - Subir imágenes
+   - Activar / desactivar descuentos
+   - Calcular precio final
 ========================================================= */
-
 
 document.addEventListener("DOMContentLoaded", async function () {
 
+    "use strict";
 
     /* =====================================================
        SUPABASE
@@ -41,25 +40,19 @@ document.addEventListener("DOMContentLoaded", async function () {
     const SUPABASE_KEY =
         "sb_publishable_Qdae9GUtmuosAPP4kemF3A_Vr4HFo0n";
 
-
     const supabaseClient = window.supabase.createClient(
         SUPABASE_URL,
         SUPABASE_KEY
     );
-
 
     /* =====================================================
        CONFIGURACIÓN
     ===================================================== */
 
     const TABLA = "productos";
-
     const CATEGORIA_GORRAS = 1;
-
     const BUCKET = "productos";
-
     const CARPETA = "gorras";
-
 
     /* =====================================================
        ELEMENTOS DEL DOM
@@ -98,15 +91,188 @@ document.addEventListener("DOMContentLoaded", async function () {
     const inputStock =
         document.getElementById("stockProducto");
 
+    /* =====================================================
+       DESCUENTOS
+    ===================================================== */
+
+    const activarDescuento =
+        document.getElementById("activarDescuento");
+
+    const campoDescuento =
+        document.getElementById("campoDescuento");
+
+    const inputDescuento =
+        document.getElementById("descuentoProducto");
+
+    const textoPrecioDescuento =
+        document.getElementById("precioConDescuento");
 
     /* =====================================================
        VARIABLES
     ===================================================== */
 
     let editandoId = null;
-
     let imagenActual = null;
 
+    /* =====================================================
+       FORMATEAR PRECIO
+    ===================================================== */
+
+    function formatearPrecio(valor) {
+
+        return Number(valor || 0).toLocaleString("es-GT", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    /* =====================================================
+       CALCULAR PRECIO FINAL
+    ===================================================== */
+
+    function calcularPrecioFinal(precio, descuento) {
+
+        const precioOriginal = Number(precio) || 0;
+        const porcentaje = Number(descuento) || 0;
+
+        if (porcentaje <= 0) {
+            return Number(precioOriginal.toFixed(2));
+        }
+
+        return Number(
+            (precioOriginal - (precioOriginal * porcentaje / 100)).toFixed(2)
+        );
+    }
+
+    /* =====================================================
+       CONFIGURAR DESCUENTOS
+       MISMA LÓGICA QUE PLAYERAS
+    ===================================================== */
+
+    function configurarDescuento() {
+
+        if (
+            !activarDescuento ||
+            !campoDescuento ||
+            !inputDescuento ||
+            !inputPrecio
+        ) {
+            console.warn(
+                "No se encontraron todos los elementos de descuentos."
+            );
+            return;
+        }
+
+        /* ACTIVAR / DESACTIVAR */
+
+        activarDescuento.addEventListener("change", function () {
+
+            campoDescuento.hidden = !activarDescuento.checked;
+
+            if (activarDescuento.checked) {
+
+                inputDescuento.focus();
+
+            } else {
+
+                inputDescuento.value = "";
+
+            }
+
+            actualizarPrecioDescuento();
+
+        });
+
+        /* CAMBIAR PRECIO */
+
+        inputPrecio.addEventListener(
+            "input",
+            actualizarPrecioDescuento
+        );
+
+        /* CAMBIAR PORCENTAJE */
+
+        inputDescuento.addEventListener(
+            "input",
+            actualizarPrecioDescuento
+        );
+
+        actualizarPrecioDescuento();
+    }
+
+    /* =====================================================
+       ACTUALIZAR PRECIO CON DESCUENTO
+    ===================================================== */
+
+    function actualizarPrecioDescuento() {
+
+        if (!textoPrecioDescuento) {
+            return;
+        }
+
+        const precio =
+            Number(inputPrecio?.value) || 0;
+
+        const descuento =
+            Number(inputDescuento?.value) || 0;
+
+        if (!activarDescuento?.checked) {
+
+            textoPrecioDescuento.textContent =
+                "El precio descontado se calculará automáticamente.";
+
+            return;
+        }
+
+        if (precio <= 0) {
+
+            textoPrecioDescuento.textContent =
+                "Ingresa primero el precio del producto.";
+
+            return;
+        }
+
+        if (
+            descuento < 1 ||
+            descuento > 99
+        ) {
+
+            textoPrecioDescuento.textContent =
+                "El descuento debe estar entre 1 y 99%.";
+
+            return;
+        }
+
+        const precioFinal =
+            calcularPrecioFinal(precio, descuento);
+
+        textoPrecioDescuento.textContent =
+            `Precio original: Q${formatearPrecio(precio)} | Precio con descuento: Q${formatearPrecio(precioFinal)}`;
+    }
+
+    /* =====================================================
+       RESTABLECER DESCUENTO
+    ===================================================== */
+
+    function restablecerDescuento() {
+
+        if (activarDescuento) {
+            activarDescuento.checked = false;
+        }
+
+        if (campoDescuento) {
+            campoDescuento.hidden = true;
+        }
+
+        if (inputDescuento) {
+            inputDescuento.value = "";
+        }
+
+        if (textoPrecioDescuento) {
+            textoPrecioDescuento.textContent =
+                "El precio descontado se calculará automáticamente.";
+        }
+    }
 
     /* =====================================================
        CARGAR GORRAS
@@ -115,29 +281,21 @@ document.addEventListener("DOMContentLoaded", async function () {
     async function cargarGorras() {
 
         if (!productosGorras) {
+
             console.error(
                 "No existe #productosGorras en el HTML."
             );
+
             return;
         }
 
-
         productosGorras.innerHTML = `
             <div class="sin-productos">
-
                 <i class="fa-solid fa-spinner fa-spin"></i>
-
-                <h3>
-                    Cargando Gorras...
-                </h3>
-
-                <p>
-                    Conectando con Supabase...
-                </p>
-
+                <h3>Cargando Gorras...</h3>
+                <p>Conectando con Supabase...</p>
             </div>
         `;
-
 
         try {
 
@@ -162,14 +320,11 @@ document.addEventListener("DOMContentLoaded", async function () {
                     }
                 );
 
-
             if (error) {
                 throw error;
             }
 
-
             renderizarGorras(data || []);
-
 
         } catch (error) {
 
@@ -178,30 +333,20 @@ document.addEventListener("DOMContentLoaded", async function () {
                 error
             );
 
-
             productosGorras.innerHTML = `
                 <div class="sin-productos">
-
                     <i class="fa-solid fa-triangle-exclamation"></i>
-
-                    <h3>
-                        Error al cargar las gorras
-                    </h3>
-
+                    <h3>Error al cargar las gorras</h3>
                     <p>
                         ${escaparHTML(
                 error.message ||
                 "No fue posible conectar con Supabase."
             )}
                     </p>
-
                 </div>
             `;
-
         }
-
     }
-
 
     /* =====================================================
        RENDERIZAR GORRAS
@@ -209,194 +354,169 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     function renderizarGorras(productos) {
 
-
         if (!productos.length) {
 
             productosGorras.innerHTML = `
                 <div class="sin-productos">
-
                     <i class="fa-solid fa-hat-cowboy"></i>
-
-                    <h3>
-                        No hay gorras
-                    </h3>
-
-                    <p>
-                        Agrega tu primera gorra.
-                    </p>
-
+                    <h3>No hay gorras</h3>
+                    <p>Agrega tu primera gorra.</p>
                 </div>
             `;
 
             return;
         }
 
-
         productosGorras.innerHTML =
             productos.map(producto => {
-
 
                 const imagen =
                     obtenerImagen(producto.imagen);
 
-
                 const genero =
                     normalizarGenero(producto.genero);
 
-
                 const generoTexto =
                     obtenerTextoGenero(genero);
-
 
                 const nombre =
                     escaparHTML(
                         producto.nombre || "Sin nombre"
                     );
 
-
                 const descripcion =
                     escaparHTML(
                         producto.descripcion || ""
                     );
 
+                const precioOriginal =
+                    Number(producto.precio) || 0;
 
-                const precio =
-                    Number(producto.precio || 0)
-                        .toFixed(2);
+                const descuento =
+                    Math.min(
+                        99,
+                        Math.max(
+                            0,
+                            Number(producto.descuento) || 0
+                        )
+                    );
 
+                const precioFinal =
+                    producto.precio_final !== null &&
+                        producto.precio_final !== undefined
+                        ? Number(producto.precio_final)
+                        : calcularPrecioFinal(
+                            precioOriginal,
+                            descuento
+                        );
 
                 const stock =
-                    Number(producto.stock || 0);
+                    Number(producto.stock) || 0;
 
+                /* PRECIO CON DESCUENTO */
+
+                const precioHTML = descuento > 0
+                    ? `
+                        <div class="producto-precio producto-precio-oferta">
+
+                            <span class="precio-original">
+                                Q${formatearPrecio(precioOriginal)}
+                            </span>
+
+                            <span class="precio-descuento">
+                                Q${formatearPrecio(precioFinal)}
+                            </span>
+
+                            <span class="producto-etiqueta-descuento">
+                                -${descuento}%
+                            </span>
+
+                        </div>
+                    `
+                    : `
+                        <div class="producto-precio">
+                            Q${formatearPrecio(precioOriginal)}
+                        </div>
+                    `;
 
                 return `
 
                     <article class="producto-card">
 
-
-                        <!-- =================================
-                             IMAGEN
-                        ================================== -->
-
                         <div class="producto-imagen-container">
 
                             ${imagen
                         ? `
-                                        <img
-                                            src="${imagen}"
-                                            alt="${nombre}"
-                                            class="producto-imagen"
-                                        >
-                                      `
+                                    <img
+                                        src="${imagen}"
+                                        alt="${nombre}"
+                                        class="producto-imagen"
+                                    >
+                                `
                         : `
-                                        <div class="sin-imagen">
-
-                                            <i class="fa-solid fa-image"></i>
-
-                                        </div>
-                                      `
+                                    <div class="sin-imagen">
+                                        <i class="fa-solid fa-image"></i>
+                                    </div>
+                                `
                     }
 
                         </div>
 
-
-                        <!-- =================================
-                             INFORMACIÓN
-                        ================================== -->
-
                         <div class="producto-info">
 
-
                             <span class="producto-genero">
-
                                 ${generoTexto}
-
                             </span>
 
-
                             <h3 class="producto-nombre">
-
                                 ${nombre}
-
                             </h3>
-
 
                             ${descripcion
                         ? `
-                                        <p class="producto-descripcion">
-
-                                            ${descripcion}
-
-                                        </p>
-                                      `
+                                    <p class="producto-descripcion">
+                                        ${descripcion}
+                                    </p>
+                                `
                         : ""
                     }
 
-
-                            <div class="producto-precio">
-
-                                Q${precio}
-
-                            </div>
-
+                            ${precioHTML}
 
                             <div class="producto-stock">
-
                                 Stock:
-                                <strong>
-                                    ${stock}
-                                </strong>
-
+                                <strong>${stock}</strong>
                             </div>
 
-
-                            <!-- =============================
-                                 ACCIONES
-                            ============================== -->
-
                             <div class="producto-acciones">
-
 
                                 <button
                                     type="button"
                                     class="btn-editar"
-                                    onclick="editarGorra(${producto.id})"
+                                    onclick="editarGorra(${Number(producto.id)})"
                                 >
-
                                     <i class="fa-solid fa-pen"></i>
-
                                     Editar
-
                                 </button>
-
 
                                 <button
                                     type="button"
                                     class="btn-eliminar"
-                                    onclick="eliminarGorra(${producto.id})"
+                                    onclick="eliminarGorra(${Number(producto.id)})"
                                 >
-
                                     <i class="fa-solid fa-trash"></i>
-
                                     Eliminar
-
                                 </button>
-
 
                             </div>
 
-
                         </div>
 
-
                     </article>
-
                 `;
 
             }).join("");
-
     }
-
 
     /* =====================================================
        OBTENER IMAGEN
@@ -404,35 +524,19 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     function obtenerImagen(imagen) {
 
-
         if (!imagen) {
             return "";
         }
-
-
-        /*
-           Si ya es una URL completa,
-           se utiliza directamente.
-        */
 
         if (
             imagen.startsWith("http://") ||
             imagen.startsWith("https://")
         ) {
-
             return imagen;
-
         }
-
-
-        /*
-           Si es una ruta de Storage,
-           eliminamos las barras iniciales.
-        */
 
         const ruta =
             imagen.replace(/^\/+/, "");
-
 
         const {
             data
@@ -441,11 +545,8 @@ document.addEventListener("DOMContentLoaded", async function () {
             .from(BUCKET)
             .getPublicUrl(ruta);
 
-
         return data?.publicUrl || "";
-
     }
-
 
     /* =====================================================
        NORMALIZAR GÉNERO
@@ -458,22 +559,16 @@ document.addEventListener("DOMContentLoaded", async function () {
                 .trim()
                 .toLowerCase();
 
-
         if (
             valor === "hombre" ||
             valor === "mujer" ||
             valor === "unisex"
         ) {
-
             return valor;
-
         }
 
-
         return "unisex";
-
     }
-
 
     /* =====================================================
        TEXTO DEL GÉNERO
@@ -481,28 +576,21 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     function obtenerTextoGenero(genero) {
 
-
         switch (genero) {
 
             case "hombre":
                 return "Hombre";
 
-
             case "mujer":
                 return "Mujer";
-
 
             case "unisex":
                 return "Unisex";
 
-
             default:
                 return "Unisex";
-
         }
-
     }
-
 
     /* =====================================================
        ABRIR MODAL
@@ -510,70 +598,39 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     window.abrirModal = function () {
 
-
         editandoId = null;
-
         imagenActual = null;
 
-
         if (tituloModal) {
-
-            tituloModal.textContent =
-                "Agregar Gorra";
-
+            tituloModal.textContent = "Agregar Gorra";
         }
-
 
         if (formulario) {
-
             formulario.reset();
-
         }
-
-
-        /*
-           Género por defecto:
-           UNISEX
-        */
 
         if (inputGenero) {
-
-            inputGenero.value =
-                "unisex";
-
+            inputGenero.value = "unisex";
         }
 
+        restablecerDescuento();
 
         if (vistaPrevia) {
 
             vistaPrevia.innerHTML = `
-
                 <i class="fa-solid fa-image"></i>
-
-                <p>
-                    Vista previa
-                </p>
-
+                <p>Vista previa</p>
             `;
-
         }
-
 
         if (inputImagen) {
-
             inputImagen.value = "";
-
         }
-
 
         if (modalProducto) {
-
             modalProducto.classList.add("activo");
-
         }
-
     };
-
 
     /* =====================================================
        CERRAR MODAL
@@ -581,57 +638,35 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     window.cerrarModal = function () {
 
-
         if (modalProducto) {
-
             modalProducto.classList.remove("activo");
-
         }
-
 
         editandoId = null;
-
         imagenActual = null;
 
-
         if (formulario) {
-
             formulario.reset();
-
         }
-
 
         if (inputGenero) {
-
-            inputGenero.value =
-                "unisex";
-
+            inputGenero.value = "unisex";
         }
 
+        restablecerDescuento();
 
         if (vistaPrevia) {
 
             vistaPrevia.innerHTML = `
-
                 <i class="fa-solid fa-image"></i>
-
-                <p>
-                    Vista previa
-                </p>
-
+                <p>Vista previa</p>
             `;
-
         }
-
 
         if (inputImagen) {
-
             inputImagen.value = "";
-
         }
-
     };
-
 
     /* =====================================================
        VISTA PREVIA DE IMAGEN
@@ -639,70 +674,49 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     if (inputImagen) {
 
-
         inputImagen.addEventListener(
             "change",
             function () {
 
-
                 const archivo =
                     this.files?.[0];
 
-
                 if (!archivo) {
-
                     return;
-
                 }
 
-
-                if (
-                    !archivo.type.startsWith("image/")
-                ) {
+                if (!archivo.type.startsWith("image/")) {
 
                     alert(
                         "Selecciona una imagen válida."
                     );
 
                     this.value = "";
-
                     return;
-
                 }
-
 
                 const lector =
                     new FileReader();
 
-
                 lector.onload =
                     function (evento) {
-
 
                         if (!vistaPrevia) {
                             return;
                         }
 
-
                         vistaPrevia.innerHTML = `
-
                             <img
                                 src="${evento.target.result}"
                                 alt="Vista previa"
                             >
-
                         `;
-
                     };
 
-
                 lector.readAsDataURL(archivo);
-
             }
         );
-
     }
-
 
     /* =====================================================
        GUARDAR GORRA
@@ -710,416 +724,272 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     async function guardarProducto() {
 
-
-        /* ================================================
-           DATOS
-        ================================================= */
-
         const nombre =
             inputNombre?.value.trim() || "";
-
 
         const descripcion =
             inputDescripcion?.value.trim() || "";
 
-
         let genero =
             inputGenero?.value || "unisex";
 
-
         const precio =
-            parseFloat(
-                inputPrecio?.value || ""
-            );
-
+            Number(inputPrecio?.value);
 
         const stock =
-            parseInt(
-                inputStock?.value || "",
-                10
-            );
+            Number(inputStock?.value);
 
+        /* DESCUENTO OPCIONAL */
 
-        /* ================================================
-           VALIDAR GÉNERO
-        ================================================= */
+        const descuentoActivo =
+            activarDescuento?.checked || false;
+
+        const descuento =
+            descuentoActivo
+                ? Number(inputDescuento?.value)
+                : 0;
 
         genero =
             normalizarGenero(genero);
 
-
-        /* ================================================
-           VALIDACIONES
-        ================================================= */
+        /* VALIDAR NOMBRE */
 
         if (!nombre) {
 
-            alert(
-                "Ingresa el nombre de la gorra."
-            );
-
+            alert("Ingresa el nombre de la gorra.");
             inputNombre?.focus();
-
             return;
-
         }
 
+        /* VALIDAR PRECIO */
 
         if (
-            Number.isNaN(precio) ||
+            inputPrecio?.value.trim() === "" ||
+            !Number.isFinite(precio) ||
             precio < 0
         ) {
 
-            alert(
-                "Ingresa un precio válido."
-            );
-
+            alert("Ingresa un precio válido.");
             inputPrecio?.focus();
-
             return;
-
         }
 
+        /* VALIDAR STOCK */
 
         if (
-            Number.isNaN(stock) ||
+            inputStock?.value.trim() === "" ||
+            !Number.isInteger(stock) ||
             stock < 0
         ) {
 
-            alert(
-                "Ingresa una cantidad de stock válida."
-            );
-
+            alert("Ingresa una cantidad de stock válida.");
             inputStock?.focus();
-
             return;
-
         }
 
+        /* VALIDAR DESCUENTO SOLO SI ESTÁ ACTIVO */
 
-        /* ================================================
-           BOTÓN
-        ================================================= */
+        if (descuentoActivo) {
+
+            if (
+                !Number.isFinite(descuento) ||
+                descuento < 1 ||
+                descuento > 99
+            ) {
+
+                alert(
+                    "El descuento debe estar entre 1 y 99%."
+                );
+
+                inputDescuento?.focus();
+                return;
+            }
+        }
+
+        /* CALCULAR PRECIO FINAL */
+
+        const precioFinal =
+            descuentoActivo
+                ? calcularPrecioFinal(precio, descuento)
+                : Number(precio.toFixed(2));
+
+        /* BOTÓN */
 
         const botonGuardar =
-            document.getElementById(
-                "btnGuardarGorra"
-            );
-
+            document.getElementById("btnGuardarGorra");
 
         const textoOriginal =
-            botonGuardar?.innerHTML ||
-            "";
-
+            botonGuardar?.innerHTML || "";
 
         if (botonGuardar) {
 
             botonGuardar.disabled = true;
 
             botonGuardar.innerHTML = `
-
                 <i class="fa-solid fa-spinner fa-spin"></i>
-
                 Guardando...
-
             `;
-
         }
 
+        let nuevaImagenSubida = null;
 
         try {
 
-
-            /* ============================================
-               IMAGEN
-            ============================================ */
+            /* IMAGEN */
 
             let rutaImagen =
                 imagenActual;
 
-
-            /*
-               Si seleccionó una imagen nueva,
-               se sube a Storage.
-            */
-
-            if (
-                inputImagen?.files?.length
-            ) {
-
+            if (inputImagen?.files?.length) {
 
                 const archivo =
                     inputImagen.files[0];
 
-
                 const extension =
-                    obtenerExtension(
-                        archivo.name
-                    );
-
+                    obtenerExtension(archivo.name);
 
                 const nombreArchivo =
                     `gorra_${Date.now()}_${Math.random()
                         .toString(36)
                         .substring(2, 8)}.${extension}`;
 
-
                 const ruta =
                     `${CARPETA}/${nombreArchivo}`;
 
-
                 const {
-                    error:
-                    errorUpload
-                } =
-                    await supabaseClient
+                    error: errorUpload
+                } = await supabaseClient
 
-                        .storage
+                    .storage
 
-                        .from(BUCKET)
+                    .from(BUCKET)
 
-                        .upload(
-                            ruta,
-                            archivo,
-                            {
-                                cacheControl:
-                                    "3600",
-
-                                upsert:
-                                    false
-                            }
-                        );
-
+                    .upload(
+                        ruta,
+                        archivo,
+                        {
+                            cacheControl: "3600",
+                            upsert: false
+                        }
+                    );
 
                 if (errorUpload) {
-
                     throw errorUpload;
-
                 }
 
+                rutaImagen = ruta;
+                nuevaImagenSubida = ruta;
+            }
 
-                rutaImagen =
-                    ruta;
+            /* DATOS COMPARTIDOS */
 
+            const datosProducto = {
 
-                /*
-                   Si estamos editando y había
-                   una imagen anterior, la eliminamos.
-                */
+                nombre: nombre,
+
+                descripcion: descripcion,
+
+                genero: genero,
+
+                precio: precio,
+
+                descuento: descuentoActivo
+                    ? descuento
+                    : 0,
+
+                precio_final: precioFinal,
+
+                stock: stock,
+
+                categoria_id: CATEGORIA_GORRAS
+            };
+
+            /* EDITAR */
+
+            if (editandoId) {
 
                 if (
-                    editandoId &&
+                    inputImagen?.files?.length &&
+                    rutaImagen
+                ) {
+                    datosProducto.imagen = rutaImagen;
+                }
+
+                const {
+                    error
+                } = await supabaseClient
+
+                    .from(TABLA)
+
+                    .update(datosProducto)
+
+                    .eq("id", editandoId)
+
+                    .eq(
+                        "categoria_id",
+                        CATEGORIA_GORRAS
+                    );
+
+                if (error) {
+                    throw error;
+                }
+
+                /* ELIMINAR IMAGEN ANTERIOR DESPUÉS DE ACTUALIZAR */
+
+                if (
+                    nuevaImagenSubida &&
                     imagenActual
                 ) {
 
                     await eliminarImagenStorage(
                         imagenActual
                     );
-
                 }
 
+                alert("Gorra actualizada correctamente.");
             }
 
-
-            /* ============================================
-               EDITAR
-            ============================================ */
-
-            if (editandoId) {
-
-
-                const datosActualizar = {
-
-                    nombre:
-                        nombre,
-
-                    descripcion:
-                        descripcion,
-
-                    genero:
-                        genero,
-
-                    precio:
-                        precio,
-
-                    stock:
-                        stock,
-
-                    categoria_id:
-                        CATEGORIA_GORRAS
-
-                };
-
-
-                /*
-                   Solo actualizamos imagen
-                   si se subió una nueva.
-                */
-
-                if (
-                    inputImagen?.files?.length &&
-                    rutaImagen
-                ) {
-
-                    datosActualizar.imagen =
-                        rutaImagen;
-
-                }
-
-
-                const {
-                    error
-                } =
-                    await supabaseClient
-
-                        .from(TABLA)
-
-                        .update(
-                            datosActualizar
-                        )
-
-                        .eq(
-                            "id",
-                            editandoId
-                        )
-
-                        .eq(
-                            "categoria_id",
-                            CATEGORIA_GORRAS
-                        );
-
-
-                if (error) {
-
-                    /*
-                       Si falló la actualización y
-                       acabamos de subir una imagen,
-                       intentamos eliminarla.
-                    */
-
-                    if (
-                        inputImagen?.files?.length &&
-                        rutaImagen &&
-                        rutaImagen !== imagenActual
-                    ) {
-
-                        await eliminarImagenStorage(
-                            rutaImagen
-                        );
-
-                    }
-
-
-                    throw error;
-
-                }
-
-
-                alert(
-                    "Gorra actualizada correctamente."
-                );
-
-            }
-
-
-            /* ============================================
-               AGREGAR
-            ============================================ */
+            /* AGREGAR */
 
             else {
 
-
-                const datosNuevoProducto = {
-
-                    nombre:
-                        nombre,
-
-                    descripcion:
-                        descripcion,
-
-                    genero:
-                        genero,
-
-                    precio:
-                        precio,
-
-                    stock:
-                        stock,
-
-                    imagen:
-                        rutaImagen,
-
-                    activo:
-                        true,
-
-                    categoria_id:
-                        CATEGORIA_GORRAS
-
-                };
-
+                datosProducto.imagen = rutaImagen;
+                datosProducto.activo = true;
 
                 const {
                     error
-                } =
-                    await supabaseClient
+                } = await supabaseClient
 
-                        .from(TABLA)
+                    .from(TABLA)
 
-                        .insert(
-                            datosNuevoProducto
-                        );
-
+                    .insert(datosProducto);
 
                 if (error) {
-
-
-                    /*
-                       Si la base de datos falló,
-                       eliminamos la imagen que acabamos
-                       de subir para no dejar basura
-                       en Storage.
-                    */
-
-                    if (
-                        rutaImagen
-                    ) {
-
-                        await eliminarImagenStorage(
-                            rutaImagen
-                        );
-
-                    }
-
-
                     throw error;
-
                 }
 
-
-                alert(
-                    "Gorra agregada correctamente."
-                );
-
+                alert("Gorra agregada correctamente.");
             }
-
-
-            /* ============================================
-               CERRAR Y RECARGAR
-            ============================================ */
 
             cerrarModal();
 
             await cargarGorras();
 
-
         } catch (error) {
 
+            /* LIMPIAR IMAGEN NUEVA SI FALLÓ EL GUARDADO */
+
+            if (nuevaImagenSubida) {
+
+                await eliminarImagenStorage(
+                    nuevaImagenSubida
+                );
+            }
 
             console.error(
                 "Error guardando gorra:",
                 error
             );
-
 
             alert(
                 "No se pudo guardar la gorra.\n\n" +
@@ -1129,9 +999,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 )
             );
 
-
         } finally {
-
 
             if (botonGuardar) {
 
@@ -1139,27 +1007,17 @@ document.addEventListener("DOMContentLoaded", async function () {
 
                 botonGuardar.innerHTML =
                     textoOriginal;
-
             }
-
         }
-
     }
 
-
     /* =====================================================
-       COMPATIBILIDAD CON TU HTML
-       
-       Tu botón tiene:
-       onclick="guardarGorra()"
+       COMPATIBILIDAD CON HTML
     ===================================================== */
 
     window.guardarGorra = function () {
-
         guardarProducto();
-
     };
-
 
     /* =====================================================
        EDITAR GORRA
@@ -1167,208 +1025,144 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     window.editarGorra = async function (id) {
 
-
         try {
-
 
             const {
                 data,
                 error
-            } =
-                await supabaseClient
+            } = await supabaseClient
 
-                    .from(TABLA)
+                .from(TABLA)
 
-                    .select("*")
+                .select("*")
 
-                    .eq(
-                        "id",
-                        id
-                    )
+                .eq("id", id)
 
-                    .eq(
-                        "categoria_id",
-                        CATEGORIA_GORRAS
-                    )
+                .eq(
+                    "categoria_id",
+                    CATEGORIA_GORRAS
+                )
 
-                    .single();
-
+                .single();
 
             if (error) {
-
                 throw error;
-
             }
-
 
             if (!data) {
 
-                alert(
-                    "No se encontró la gorra."
-                );
-
+                alert("No se encontró la gorra.");
                 return;
-
             }
 
+            editandoId = data.id;
+            imagenActual = data.imagen || null;
 
-            editandoId =
-                data.id;
-
-
-            imagenActual =
-                data.imagen || null;
-
-
-            /* ============================================
-               TÍTULO
-            ============================================ */
+            /* TÍTULO */
 
             if (tituloModal) {
-
-                tituloModal.textContent =
-                    "Editar Gorra";
-
+                tituloModal.textContent = "Editar Gorra";
             }
 
-
-            /* ============================================
-               DATOS
-            ============================================ */
+            /* DATOS */
 
             if (inputNombre) {
-
-                inputNombre.value =
-                    data.nombre || "";
-
+                inputNombre.value = data.nombre || "";
             }
-
 
             if (inputDescripcion) {
-
-                inputDescripcion.value =
-                    data.descripcion || "";
-
+                inputDescripcion.value = data.descripcion || "";
             }
-
 
             if (inputGenero) {
-
-                inputGenero.value =
-                    normalizarGenero(
-                        data.genero
-                    );
-
+                inputGenero.value = normalizarGenero(data.genero);
             }
-
 
             if (inputPrecio) {
-
-                inputPrecio.value =
-                    data.precio ?? "";
-
+                inputPrecio.value = data.precio ?? "";
             }
-
 
             if (inputStock) {
-
-                inputStock.value =
-                    data.stock ?? "";
-
+                inputStock.value = data.stock ?? "";
             }
-
-
-            /* ============================================
-               LIMPIAR INPUT DE IMAGEN
-            ============================================ */
 
             if (inputImagen) {
-
                 inputImagen.value = "";
-
             }
 
+            /* RECUPERAR ESTADO DEL DESCUENTO */
 
-            /* ============================================
-               MOSTRAR IMAGEN ACTUAL
-            ============================================ */
+            const descuentoGuardado =
+                Number(data.descuento) || 0;
+
+            if (activarDescuento) {
+                activarDescuento.checked =
+                    descuentoGuardado > 0;
+            }
+
+            if (campoDescuento) {
+                campoDescuento.hidden =
+                    descuentoGuardado <= 0;
+            }
+
+            if (inputDescuento) {
+                inputDescuento.value =
+                    descuentoGuardado > 0
+                        ? descuentoGuardado
+                        : "";
+            }
+
+            actualizarPrecioDescuento();
+
+            /* MOSTRAR IMAGEN ACTUAL */
 
             if (
                 vistaPrevia &&
                 data.imagen
             ) {
 
-
                 const imagen =
-                    obtenerImagen(
-                        data.imagen
-                    );
-
+                    obtenerImagen(data.imagen);
 
                 if (imagen) {
 
                     vistaPrevia.innerHTML = `
-
                         <img
                             src="${imagen}"
                             alt="${escaparHTML(
-                        data.nombre ||
-                        "Gorra"
+                        data.nombre || "Gorra"
                     )}"
                         >
-
                     `;
 
                 } else {
 
                     vistaPrevia.innerHTML = `
-
                         <i class="fa-solid fa-image"></i>
-
-                        <p>
-                            Sin imagen
-                        </p>
-
+                        <p>Sin imagen</p>
                     `;
-
                 }
 
             } else if (vistaPrevia) {
 
                 vistaPrevia.innerHTML = `
-
                     <i class="fa-solid fa-image"></i>
-
-                    <p>
-                        Sin imagen
-                    </p>
-
+                    <p>Sin imagen</p>
                 `;
-
             }
 
-
-            /* ============================================
-               ABRIR MODAL
-            ============================================ */
+            /* ABRIR MODAL */
 
             if (modalProducto) {
-
-                modalProducto.classList.add(
-                    "activo"
-                );
-
+                modalProducto.classList.add("activo");
             }
 
-
         } catch (error) {
-
 
             console.error(
                 "Error obteniendo gorra:",
                 error
             );
-
 
             alert(
                 "No se pudo cargar la gorra.\n\n" +
@@ -1377,11 +1171,8 @@ document.addEventListener("DOMContentLoaded", async function () {
                     "Error desconocido."
                 )
             );
-
         }
-
     };
-
 
     /* =====================================================
        ELIMINAR GORRA
@@ -1389,132 +1180,88 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     window.eliminarGorra = async function (id) {
 
-
         const confirmar =
             confirm(
                 "¿Seguro que deseas eliminar esta gorra?\n\n" +
                 "Esta acción no se puede deshacer."
             );
 
-
         if (!confirmar) {
-
             return;
-
         }
-
 
         try {
 
-
-            /* ============================================
-               OBTENER PRODUCTO
-            ============================================ */
+            /* OBTENER PRODUCTO */
 
             const {
-                data:
-                producto,
-                error:
-                errorBusqueda
-            } =
-                await supabaseClient
+                data: producto,
+                error: errorBusqueda
+            } = await supabaseClient
 
-                    .from(TABLA)
+                .from(TABLA)
 
-                    .select("*")
+                .select("*")
 
-                    .eq(
-                        "id",
-                        id
-                    )
+                .eq("id", id)
 
-                    .eq(
-                        "categoria_id",
-                        CATEGORIA_GORRAS
-                    )
+                .eq(
+                    "categoria_id",
+                    CATEGORIA_GORRAS
+                )
 
-                    .single();
-
+                .single();
 
             if (errorBusqueda) {
-
                 throw errorBusqueda;
-
             }
-
 
             if (!producto) {
 
-                alert(
-                    "La gorra no existe."
-                );
-
+                alert("La gorra no existe.");
                 return;
-
             }
 
-
-            /* ============================================
-               ELIMINAR REGISTRO
-            ============================================ */
+            /* ELIMINAR REGISTRO */
 
             const {
-                error:
-                errorEliminar
-            } =
-                await supabaseClient
+                error: errorEliminar
+            } = await supabaseClient
 
-                    .from(TABLA)
+                .from(TABLA)
 
-                    .delete()
+                .delete()
 
-                    .eq(
-                        "id",
-                        id
-                    )
+                .eq("id", id)
 
-                    .eq(
-                        "categoria_id",
-                        CATEGORIA_GORRAS
-                    );
-
+                .eq(
+                    "categoria_id",
+                    CATEGORIA_GORRAS
+                );
 
             if (errorEliminar) {
-
                 throw errorEliminar;
-
             }
 
-
-            /* ============================================
-               ELIMINAR IMAGEN
-            ============================================ */
+            /* ELIMINAR IMAGEN */
 
             if (producto.imagen) {
 
                 await eliminarImagenStorage(
                     producto.imagen
                 );
-
             }
 
-
-            alert(
-                "Gorra eliminada correctamente."
-            );
-
+            alert("Gorra eliminada correctamente.");
 
             await cargarGorras();
 
-
         } catch (error) {
-
 
             console.error(
                 "Error eliminando gorra:",
                 error
             );
-
 
             alert(
                 "No se pudo eliminar la gorra.\n\n" +
@@ -1523,11 +1270,8 @@ document.addEventListener("DOMContentLoaded", async function () {
                     "Error desconocido."
                 )
             );
-
         }
-
     };
-
 
     /* =====================================================
        ELIMINAR IMAGEN DE STORAGE
@@ -1535,91 +1279,52 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     async function eliminarImagenStorage(imagen) {
 
-
         if (!imagen) {
-
             return;
-
         }
 
-
-        /*
-           Si es URL completa de Supabase,
-           intentamos extraer la ruta.
-        */
-
-        let ruta =
-            imagen;
-
+        let ruta = imagen;
 
         if (
             imagen.startsWith("http://") ||
             imagen.startsWith("https://")
         ) {
 
-
             const marcador =
                 `/storage/v1/object/public/${BUCKET}/`;
 
-
             const posicion =
-                imagen.indexOf(
-                    marcador
-                );
-
+                imagen.indexOf(marcador);
 
             if (posicion !== -1) {
 
-                ruta =
-                    imagen.substring(
-                        posicion +
-                        marcador.length
-                    );
+                ruta = imagen.substring(
+                    posicion + marcador.length
+                );
 
             } else {
 
-                /*
-                   No podemos determinar
-                   la ruta de Storage.
-                */
-
                 return;
-
             }
-
         }
 
-
-        ruta =
-            ruta.replace(
-                /^\/+/,
-                ""
-            );
-
+        ruta = ruta.replace(/^\/+/, "");
 
         if (!ruta) {
-
             return;
-
         }
-
 
         try {
 
-
             const {
                 error
-            } =
-                await supabaseClient
+            } = await supabaseClient
 
-                    .storage
+                .storage
 
-                    .from(BUCKET)
+                .from(BUCKET)
 
-                    .remove([
-                        ruta
-                    ]);
-
+                .remove([ruta]);
 
             if (error) {
 
@@ -1627,9 +1332,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                     "No se pudo eliminar la imagen del Storage:",
                     error
                 );
-
             }
-
 
         } catch (error) {
 
@@ -1637,11 +1340,8 @@ document.addEventListener("DOMContentLoaded", async function () {
                 "Error eliminando imagen:",
                 error
             );
-
         }
-
     }
-
 
     /* =====================================================
        OBTENER EXTENSIÓN
@@ -1649,28 +1349,18 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     function obtenerExtension(nombreArchivo) {
 
-
         const nombre =
-            String(
-                nombreArchivo || ""
-            )
-                .toLowerCase();
-
+            String(nombreArchivo || "").toLowerCase();
 
         const partes =
             nombre.split(".");
 
-
         if (partes.length < 2) {
-
             return "jpg";
-
         }
-
 
         const extension =
             partes.pop();
-
 
         const extensionesPermitidas = [
             "jpg",
@@ -1679,22 +1369,14 @@ document.addEventListener("DOMContentLoaded", async function () {
             "webp"
         ];
 
-
         if (
-            !extensionesPermitidas.includes(
-                extension
-            )
+            !extensionesPermitidas.includes(extension)
         ) {
-
             return "jpg";
-
         }
 
-
         return extension;
-
     }
-
 
     /* =====================================================
        ESCAPAR HTML
@@ -1702,33 +1384,13 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     function escaparHTML(texto) {
 
-
-        return String(
-            texto ?? ""
-        )
-            .replace(
-                /&/g,
-                "&amp;"
-            )
-            .replace(
-                /</g,
-                "&lt;"
-            )
-            .replace(
-                />/g,
-                "&gt;"
-            )
-            .replace(
-                /"/g,
-                "&quot;"
-            )
-            .replace(
-                /'/g,
-                "&#039;"
-            );
-
+        return String(texto ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
     }
-
 
     /* =====================================================
        CERRAR MODAL AL HACER CLICK AFUERA
@@ -1736,26 +1398,16 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     if (modalProducto) {
 
-
         modalProducto.addEventListener(
             "click",
             function (evento) {
 
-
-                if (
-                    evento.target ===
-                    modalProducto
-                ) {
-
+                if (evento.target === modalProducto) {
                     cerrarModal();
-
                 }
-
             }
         );
-
     }
-
 
     /* =====================================================
        ESC PARA CERRAR MODAL
@@ -1765,27 +1417,21 @@ document.addEventListener("DOMContentLoaded", async function () {
         "keydown",
         function (evento) {
 
-
             if (
                 evento.key === "Escape" &&
-                modalProducto?.classList.contains(
-                    "activo"
-                )
+                modalProducto?.classList.contains("activo")
             ) {
-
                 cerrarModal();
-
             }
-
         }
     );
 
-
     /* =====================================================
-       CARGA INICIAL
+       INICIALIZACIÓN
     ===================================================== */
 
-    await cargarGorras();
+    configurarDescuento();
 
+    await cargarGorras();
 
 });
