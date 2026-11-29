@@ -899,3 +899,115 @@ body {
         height: 170px;
     }
 }
+
+
+
+
+/* =========================================================
+   DESCUENTO OPCIONAL
+   DL LUXURY - PLAYERAS
+========================================================= */
+
+/* Checkbox para activar descuento */
+
+#activarDescuento {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--dorado);
+    cursor: pointer;
+    vertical-align: middle;
+    margin-right: 7px;
+}
+
+/* Etiqueta del checkbox */
+
+.campo label[for="activarDescuento"] {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--dorado);
+    cursor: pointer;
+    font-size: 13px;
+}
+
+/* Contenedor del descuento */
+
+#campoDescuento {
+    padding: 15px;
+    background: #222;
+    border: 1px solid #705a30;
+    border-radius: 8px;
+    margin-top: -8px;
+}
+
+/* Ocultar correctamente cuando no está activado */
+
+#campoDescuento[hidden] {
+    display: none !important;
+}
+
+/* Etiqueta del porcentaje */
+
+#campoDescuento label {
+    color: var(--dorado);
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+/* Campo para escribir el porcentaje */
+
+#descuentoProducto {
+    width: 100%;
+    padding: 12px;
+    background: #181818;
+    border: 1px solid #705a30;
+    color: white;
+    border-radius: 6px;
+    outline: none;
+    font-size: 14px;
+}
+
+/* Efecto al seleccionar el campo */
+
+#descuentoProducto:focus {
+    border-color: var(--dorado);
+    box-shadow: 0 0 8px rgba(216, 181, 106, .15);
+}
+
+/* Texto del precio calculado */
+
+#precioConDescuento {
+    display: block;
+    color: #8fcf9a;
+    font-size: 12px;
+    margin-top: 10px;
+    line-height: 1.5;
+}
+
+/* =========================================================
+   PRECIO CON DESCUENTO EN TARJETAS
+========================================================= */
+
+.producto-precio-original {
+    color: #888;
+    font-size: 13px;
+    text-decoration: line-through;
+    margin-bottom: 4px;
+}
+
+.producto-precio-descuento {
+    color: var(--dorado);
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.producto-etiqueta-descuento {
+    display: inline-block;
+    background: #8b201c;
+    color: #fff;
+    font-size: 11px;
+    font-weight: bold;
+    padding: 5px 9px;
+    border-radius: 5px;
+    margin-bottom: 9px;
+}
