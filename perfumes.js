@@ -1,7 +1,6 @@
 
 /* =========================================================
    DL LUXURY
-
    ADMINISTRACIÓN - PERFUMES
 
    SUPABASE + STORAGE
@@ -18,18 +17,18 @@
    CARPETA:
    perfume
 
-   IMPORTANTE:
-   PERFUMES SE MANEJA EXCLUSIVAMENTE AQUÍ.
-
-   NO USA:
-   - localStorage
-   - sessionStorage
-   - descuentos
-   - precio_final
-   - precio_original
+   FUNCIONES:
+   - Agregar perfumes
+   - Editar perfumes
+   - Eliminar perfumes
+   - Subir imágenes
+   - Activar / desactivar descuentos
+   - Calcular precio final
 ========================================================= */
 
 document.addEventListener("DOMContentLoaded", async function () {
+
+    "use strict";
 
     /* =====================================================
        SUPABASE
@@ -100,12 +99,214 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
     /* =====================================================
+       DESCUENTOS
+    ====================================================== */
+
+    const activarDescuento =
+        document.getElementById("activarDescuento");
+
+    const campoDescuento =
+        document.getElementById("campoDescuento");
+
+    const inputDescuento =
+        document.getElementById("descuentoProducto");
+
+    const textoPrecioDescuento =
+        document.getElementById("precioConDescuento");
+
+
+    /* =====================================================
        VARIABLES
     ====================================================== */
 
     let editandoId = null;
 
     let imagenActual = null;
+
+
+    /* =====================================================
+       FORMATEAR PRECIO
+    ====================================================== */
+
+    function formatearPrecio(valor) {
+
+        return Number(valor || 0).toLocaleString("es-GT", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+
+    /* =====================================================
+       CALCULAR PRECIO FINAL
+    ====================================================== */
+
+    function calcularPrecioFinal(precio, descuento) {
+
+        const precioOriginal =
+            Number(precio) || 0;
+
+        const porcentaje =
+            Number(descuento) || 0;
+
+        if (porcentaje <= 0) {
+
+            return Number(
+                precioOriginal.toFixed(2)
+            );
+        }
+
+        return Number(
+            (
+                precioOriginal -
+                (precioOriginal * porcentaje / 100)
+            ).toFixed(2)
+        );
+    }
+
+
+    /* =====================================================
+       CONFIGURAR DESCUENTO
+    ====================================================== */
+
+    function configurarDescuento() {
+
+        if (
+            !activarDescuento ||
+            !campoDescuento ||
+            !inputDescuento ||
+            !inputPrecio
+        ) {
+
+            console.warn(
+                "No se encontraron todos los elementos de descuentos."
+            );
+
+            return;
+        }
+
+
+        activarDescuento.addEventListener(
+            "change",
+            function () {
+
+                campoDescuento.hidden =
+                    !activarDescuento.checked;
+
+                if (activarDescuento.checked) {
+
+                    inputDescuento.focus();
+
+                } else {
+
+                    inputDescuento.value = "";
+                }
+
+                actualizarPrecioDescuento();
+            }
+        );
+
+
+        inputPrecio.addEventListener(
+            "input",
+            actualizarPrecioDescuento
+        );
+
+
+        inputDescuento.addEventListener(
+            "input",
+            actualizarPrecioDescuento
+        );
+
+
+        actualizarPrecioDescuento();
+    }
+
+
+    /* =====================================================
+       ACTUALIZAR PRECIO CON DESCUENTO
+    ====================================================== */
+
+    function actualizarPrecioDescuento() {
+
+        if (!textoPrecioDescuento) {
+            return;
+        }
+
+
+        const precio =
+            Number(inputPrecio?.value) || 0;
+
+        const descuento =
+            Number(inputDescuento?.value) || 0;
+
+
+        if (!activarDescuento?.checked) {
+
+            textoPrecioDescuento.textContent =
+                "El precio descontado se calculará automáticamente.";
+
+            return;
+        }
+
+
+        if (precio <= 0) {
+
+            textoPrecioDescuento.textContent =
+                "Ingresa primero el precio del producto.";
+
+            return;
+        }
+
+
+        if (
+            descuento < 1 ||
+            descuento > 99
+        ) {
+
+            textoPrecioDescuento.textContent =
+                "El descuento debe estar entre 1 y 99%.";
+
+            return;
+        }
+
+
+        const precioFinal =
+            calcularPrecioFinal(
+                precio,
+                descuento
+            );
+
+
+        textoPrecioDescuento.textContent =
+            `Precio original: Q${formatearPrecio(precio)} | Precio con descuento: Q${formatearPrecio(precioFinal)}`;
+    }
+
+
+    /* =====================================================
+       RESTABLECER DESCUENTO
+    ====================================================== */
+
+    function restablecerDescuento() {
+
+        if (activarDescuento) {
+            activarDescuento.checked = false;
+        }
+
+        if (campoDescuento) {
+            campoDescuento.hidden = true;
+        }
+
+        if (inputDescuento) {
+            inputDescuento.value = "";
+        }
+
+        if (textoPrecioDescuento) {
+
+            textoPrecioDescuento.textContent =
+                "El precio descontado se calculará automáticamente.";
+        }
+    }
 
 
     /* =====================================================
@@ -123,8 +324,10 @@ document.addEventListener("DOMContentLoaded", async function () {
             return;
         }
 
+
         productosPerfumes.innerHTML = `
             <div class="sin-productos">
+
                 <i class="fa-solid fa-spinner fa-spin"></i>
 
                 <h3>
@@ -134,8 +337,10 @@ document.addEventListener("DOMContentLoaded", async function () {
                 <p>
                     Conectando con Supabase...
                 </p>
+
             </div>
         `;
+
 
         try {
 
@@ -156,17 +361,11 @@ document.addEventListener("DOMContentLoaded", async function () {
                     }
                 );
 
+
             if (error) {
                 throw error;
             }
 
-
-            /* =================================================
-               SEGURIDAD EXTRA
-
-               ESTE ARCHIVO SOLO PUEDE MOSTRAR:
-               categoria_id = 4
-            ================================================== */
 
             const perfumes = (data || [])
                 .filter(
@@ -190,6 +389,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 "Error cargando perfumes:",
                 error
             );
+
 
             productosPerfumes.innerHTML = `
                 <div class="sin-productos">
@@ -275,7 +475,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                     const precio =
                         Number(
                             producto.precio || 0
-                        ).toFixed(2);
+                        );
 
                     const stock =
                         Number(
@@ -287,10 +487,6 @@ document.addEventListener("DOMContentLoaded", async function () {
                         <article
                             class="producto-card"
                         >
-
-                            <!-- =================================
-                                 IMAGEN
-                            ================================== -->
 
                             <div class="producto-imagen-container">
 
@@ -315,10 +511,6 @@ document.addEventListener("DOMContentLoaded", async function () {
 
                             </div>
 
-
-                            <!-- =================================
-                                 INFORMACIÓN
-                            ================================== -->
 
                             <div class="producto-info">
 
@@ -345,7 +537,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
                                 <div class="producto-precio">
-                                    Q${precio}
+                                    Q${formatearPrecio(precio)}
                                 </div>
 
 
@@ -360,16 +552,12 @@ document.addEventListener("DOMContentLoaded", async function () {
                                 </div>
 
 
-                                <!-- =============================
-                                     ACCIONES
-                                ============================== -->
-
                                 <div class="producto-acciones">
 
                                     <button
                                         type="button"
                                         class="btn-editar"
-                                        onclick="editarPerfume(${producto.id})"
+                                        onclick="editarPerfume(${Number(producto.id)})"
                                     >
 
                                         <i class="fa-solid fa-pen"></i>
@@ -382,7 +570,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                                     <button
                                         type="button"
                                         class="btn-eliminar"
-                                        onclick="eliminarPerfume(${producto.id})"
+                                        onclick="eliminarPerfume(${Number(producto.id)})"
                                     >
 
                                         <i class="fa-solid fa-trash"></i>
@@ -417,31 +605,15 @@ document.addEventListener("DOMContentLoaded", async function () {
             imagen.startsWith("http://") ||
             imagen.startsWith("https://")
         ) {
+
             return imagen;
         }
 
-
-        /*
-         * Eliminamos barras iniciales.
-         *
-         * CORRECTO:
-         * /^\/+/
-         */
 
         let ruta =
             String(imagen)
                 .replace(/^\/+/, "");
 
-
-        /*
-         * Si la base de datos contiene:
-         *
-         * productos/perfume/imagen.jpg
-         *
-         * quitamos:
-         *
-         * productos/
-         */
 
         if (
             ruta.startsWith(
@@ -485,6 +657,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             valor === "mujer" ||
             valor === "unisex"
         ) {
+
             return valor;
         }
 
@@ -547,6 +720,9 @@ document.addEventListener("DOMContentLoaded", async function () {
             }
 
 
+            restablecerDescuento();
+
+
             if (vistaPrevia) {
 
                 vistaPrevia.innerHTML = `
@@ -561,8 +737,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             if (inputImagen) {
 
-                inputImagen.value =
-                    "";
+                inputImagen.value = "";
             }
 
 
@@ -607,6 +782,9 @@ document.addEventListener("DOMContentLoaded", async function () {
             }
 
 
+            restablecerDescuento();
+
+
             if (vistaPrevia) {
 
                 vistaPrevia.innerHTML = `
@@ -621,8 +799,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             if (inputImagen) {
 
-                inputImagen.value =
-                    "";
+                inputImagen.value = "";
             }
         };
 
@@ -647,9 +824,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
                 if (
-                    !archivo.type.startsWith(
-                        "image/"
-                    )
+                    !archivo.type.startsWith("image/")
                 ) {
 
                     alert(
@@ -710,16 +885,25 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
         const precio =
-            parseFloat(
-                inputPrecio?.value || ""
-            );
+            Number(inputPrecio?.value);
 
 
         const stock =
-            parseInt(
-                inputStock?.value || "",
-                10
-            );
+            Number(inputStock?.value);
+
+
+        /* ================================================
+           DESCUENTO
+        ================================================= */
+
+        const descuentoActivo =
+            activarDescuento?.checked || false;
+
+
+        const descuento =
+            descuentoActivo
+                ? Number(inputDescuento?.value)
+                : 0;
 
 
         /* ================================================
@@ -731,7 +915,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
         /* ================================================
-           VALIDACIONES
+           VALIDAR NOMBRE
         ================================================= */
 
         if (!nombre) {
@@ -746,8 +930,13 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
 
 
+        /* ================================================
+           VALIDAR PRECIO
+        ================================================= */
+
         if (
-            Number.isNaN(precio) ||
+            inputPrecio?.value.trim() === "" ||
+            !Number.isFinite(precio) ||
             precio < 0
         ) {
 
@@ -761,8 +950,13 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
 
 
+        /* ================================================
+           VALIDAR STOCK
+        ================================================= */
+
         if (
-            Number.isNaN(stock) ||
+            inputStock?.value.trim() === "" ||
+            !Number.isInteger(stock) ||
             stock < 0
         ) {
 
@@ -777,12 +971,48 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
         /* ================================================
+           VALIDAR DESCUENTO
+        ================================================= */
+
+        if (descuentoActivo) {
+
+            if (
+                !Number.isFinite(descuento) ||
+                descuento < 1 ||
+                descuento > 99
+            ) {
+
+                alert(
+                    "El descuento debe estar entre 1 y 99%."
+                );
+
+                inputDescuento?.focus();
+
+                return;
+            }
+        }
+
+
+        /* ================================================
+           CALCULAR PRECIO FINAL
+        ================================================= */
+
+        const precioFinal =
+            descuentoActivo
+                ? calcularPrecioFinal(
+                    precio,
+                    descuento
+                )
+                : Number(precio.toFixed(2));
+
+
+        /* ================================================
            BOTÓN
         ================================================= */
 
         const botonGuardar =
-            document.getElementById(
-                "btnGuardarPerfume"
+            document.querySelector(
+                "#formProducto button[type='submit']"
             );
 
 
@@ -792,14 +1022,16 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         if (botonGuardar) {
 
-            botonGuardar.disabled =
-                true;
+            botonGuardar.disabled = true;
 
             botonGuardar.innerHTML = `
                 <i class="fa-solid fa-spinner fa-spin"></i>
                 Guardando...
             `;
         }
+
+
+        let nuevaImagenSubida = null;
 
 
         try {
@@ -859,59 +1091,56 @@ document.addEventListener("DOMContentLoaded", async function () {
 
                 rutaImagen = ruta;
 
-
-                /*
-                 * Si estamos editando y se subió
-                 * una imagen nueva, eliminamos
-                 * la anterior.
-                 */
-
-                if (
-                    editandoId &&
-                    imagenActual
-                ) {
-
-                    await eliminarImagenStorage(
-                        imagenActual
-                    );
-                }
+                nuevaImagenSubida = ruta;
             }
 
 
             /* ============================================
-               EDITAR
+               DATOS DEL PRODUCTO
+            ============================================ */
+
+            const datosProducto = {
+
+                nombre:
+                    nombre,
+
+                descripcion:
+                    descripcion,
+
+                genero:
+                    genero,
+
+                precio:
+                    precio,
+
+                descuento:
+                    descuentoActivo
+                        ? descuento
+                        : 0,
+
+                precio_final:
+                    precioFinal,
+
+                stock:
+                    stock,
+
+                categoria_id:
+                    CATEGORIA_PERFUMES
+            };
+
+
+            /* ============================================
+               EDITAR PERFUME
             ============================================ */
 
             if (editandoId) {
-
-                const datosActualizar = {
-
-                    nombre:
-                        nombre,
-
-                    descripcion:
-                        descripcion,
-
-                    genero:
-                        genero,
-
-                    precio:
-                        precio,
-
-                    stock:
-                        stock,
-
-                    categoria_id:
-                        CATEGORIA_PERFUMES
-                };
-
 
                 if (
                     inputImagen?.files?.length &&
                     rutaImagen
                 ) {
 
-                    datosActualizar.imagen =
+                    datosProducto.imagen =
                         rutaImagen;
                 }
 
@@ -922,7 +1151,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                     await supabaseClient
                         .from(TABLA)
                         .update(
-                            datosActualizar
+                            datosProducto
                         )
                         .eq(
                             "id",
@@ -935,26 +1164,23 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
                 if (error) {
-
-                    /*
-                     * Si falló la actualización
-                     * y subimos una imagen nueva,
-                     * eliminamos la nueva.
-                     */
-
-                    if (
-                        inputImagen?.files?.length &&
-                        rutaImagen &&
-                        rutaImagen !== imagenActual
-                    ) {
-
-                        await eliminarImagenStorage(
-                            rutaImagen
-                        );
-                    }
-
-
                     throw error;
+                }
+
+
+                /* ========================================
+                   ELIMINAR IMAGEN ANTERIOR
+                   SOLO DESPUÉS DE ACTUALIZAR
+                ======================================== */
+
+                if (
+                    nuevaImagenSubida &&
+                    imagenActual
+                ) {
+
+                    await eliminarImagenStorage(
+                        imagenActual
+                    );
                 }
 
 
@@ -965,37 +1191,16 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
             /* ============================================
-               AGREGAR
+               AGREGAR PERFUME
             ============================================ */
 
             else {
 
-                const datosNuevoProducto = {
+                datosProducto.imagen =
+                    rutaImagen;
 
-                    nombre:
-                        nombre,
-
-                    descripcion:
-                        descripcion,
-
-                    genero:
-                        genero,
-
-                    precio:
-                        precio,
-
-                    stock:
-                        stock,
-
-                    imagen:
-                        rutaImagen,
-
-                    activo:
-                        true,
-
-                    categoria_id:
-                        CATEGORIA_PERFUMES
-                };
+                datosProducto.activo =
+                    true;
 
 
                 const {
@@ -1004,19 +1209,11 @@ document.addEventListener("DOMContentLoaded", async function () {
                     await supabaseClient
                         .from(TABLA)
                         .insert(
-                            datosNuevoProducto
+                            datosProducto
                         );
 
 
                 if (error) {
-
-                    if (rutaImagen) {
-
-                        await eliminarImagenStorage(
-                            rutaImagen
-                        );
-                    }
-
                     throw error;
                 }
 
@@ -1037,6 +1234,18 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         } catch (error) {
 
+            /* ============================================
+               ELIMINAR IMAGEN NUEVA SI FALLÓ EL GUARDADO
+            ============================================ */
+
+            if (nuevaImagenSubida) {
+
+                await eliminarImagenStorage(
+                    nuevaImagenSubida
+                );
+            }
+
+
             console.error(
                 "Error guardando perfume:",
                 error
@@ -1055,8 +1264,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             if (botonGuardar) {
 
-                botonGuardar.disabled =
-                    false;
+                botonGuardar.disabled = false;
 
                 botonGuardar.innerHTML =
                     textoOriginal;
@@ -1123,8 +1331,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
                 imagenActual =
-                    data.imagen ||
-                    null;
+                    data.imagen || null;
 
 
                 /* ============================================
@@ -1180,13 +1387,46 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
                 /* ============================================
+                   RECUPERAR DESCUENTO
+                ============================================ */
+
+                const descuentoGuardado =
+                    Number(data.descuento) || 0;
+
+
+                if (activarDescuento) {
+
+                    activarDescuento.checked =
+                        descuentoGuardado > 0;
+                }
+
+
+                if (campoDescuento) {
+
+                    campoDescuento.hidden =
+                        descuentoGuardado <= 0;
+                }
+
+
+                if (inputDescuento) {
+
+                    inputDescuento.value =
+                        descuentoGuardado > 0
+                            ? descuentoGuardado
+                            : "";
+                }
+
+
+                actualizarPrecioDescuento();
+
+
+                /* ============================================
                    LIMPIAR INPUT IMAGEN
                 ============================================ */
 
                 if (inputImagen) {
 
-                    inputImagen.value =
-                        "";
+                    inputImagen.value = "";
                 }
 
 
@@ -1406,10 +1646,6 @@ document.addEventListener("DOMContentLoaded", async function () {
             String(imagen);
 
 
-        /* ================================================
-           SI ES URL COMPLETA
-        ================================================= */
-
         if (
             imagen.startsWith("http://") ||
             imagen.startsWith("https://")
@@ -1429,8 +1665,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
                 ruta =
                     imagen.substring(
-                        posicion +
-                        marcador.length
+                        posicion + marcador.length
                     );
 
             } else {
@@ -1440,32 +1675,12 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
 
 
-        /*
-         * CORRECCIÓN:
-         *
-         * antes:
-         * /^**\/**+/
-         *
-         * ahora:
-         * /^\/+/
-         */
-
         ruta =
             ruta.replace(
                 /^\/+/,
                 ""
             );
 
-
-        /*
-         * Si viene:
-         *
-         * productos/perfume/imagen.jpg
-         *
-         * quitamos:
-         *
-         * productos/
-         */
 
         if (
             ruta.startsWith(
@@ -1485,13 +1700,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
 
 
-        /*
-         * SEGURIDAD:
-         *
-         * SOLO BORRAR DENTRO DE:
-         *
-         * perfume/
-         */
+        /* SOLO BORRAR DENTRO DE perfume/ */
 
         if (
             !ruta.startsWith(
@@ -1548,8 +1757,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         const nombre =
             String(
                 nombreArchivo || ""
-            )
-                .toLowerCase();
+            ).toLowerCase();
 
 
         const partes =
@@ -1633,8 +1841,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             function (evento) {
 
                 if (
-                    evento.target ===
-                    modalProducto
+                    evento.target === modalProducto
                 ) {
 
                     cerrarModal();
@@ -1684,8 +1891,10 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
     /* =====================================================
-       CARGA INICIAL
+       INICIALIZACIÓN
     ====================================================== */
+
+    configurarDescuento();
 
     await cargarPerfumes();
 
