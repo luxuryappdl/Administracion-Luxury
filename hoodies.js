@@ -24,9 +24,10 @@
    NO USA:
    - localStorage
    - sessionStorage
-   - descuentos
+
+   DESCUENTOS:
+   - descuento
    - precio_final
-   - precio_original
 ========================================================= */
 
 
@@ -125,12 +126,161 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
     /* =====================================================
+       ELEMENTOS DE DESCUENTO
+    ===================================================== */
+
+    const activarDescuento =
+        document.getElementById("activarDescuento");
+
+    const campoDescuento =
+        document.getElementById("campoDescuento");
+
+    const inputDescuento =
+        document.getElementById("descuentoProducto");
+
+    const precioConDescuento =
+        document.getElementById("precioConDescuento");
+
+
+    /* =====================================================
        VARIABLES
     ===================================================== */
 
     let editandoId = null;
 
     let imagenActual = null;
+
+
+    /* =====================================================
+       CONFIGURAR DESCUENTOS
+    ===================================================== */
+
+    function configurarDescuento() {
+
+        if (activarDescuento && campoDescuento) {
+
+            activarDescuento.addEventListener(
+                "change",
+                function () {
+
+                    campoDescuento.hidden =
+                        !this.checked;
+
+                    if (
+                        !this.checked &&
+                        inputDescuento
+                    ) {
+
+                        inputDescuento.value = "";
+                    }
+
+                    actualizarPrecioDescuento();
+                }
+            );
+        }
+
+
+        if (inputPrecio) {
+
+            inputPrecio.addEventListener(
+                "input",
+                actualizarPrecioDescuento
+            );
+        }
+
+
+        if (inputDescuento) {
+
+            inputDescuento.addEventListener(
+                "input",
+                actualizarPrecioDescuento
+            );
+        }
+    }
+
+
+    /* =====================================================
+       ACTUALIZAR PRECIO CON DESCUENTO
+    ===================================================== */
+
+    function actualizarPrecioDescuento() {
+
+        if (!activarDescuento?.checked) {
+
+            if (precioConDescuento) {
+
+                precioConDescuento.textContent =
+                    "El producto no tiene descuento.";
+            }
+
+            return;
+        }
+
+
+        const precio =
+            Number(inputPrecio?.value);
+
+        const descuento =
+            Number(inputDescuento?.value);
+
+
+        if (
+            !Number.isFinite(precio) ||
+            precio < 0 ||
+            inputPrecio?.value.trim() === "" ||
+            !Number.isFinite(descuento) ||
+            descuento < 1 ||
+            descuento > 99 ||
+            inputDescuento?.value.trim() === ""
+        ) {
+
+            if (precioConDescuento) {
+
+                precioConDescuento.textContent =
+                    "Ingresa un precio y descuento válidos.";
+            }
+
+            return;
+        }
+
+
+        const precioFinal =
+            precio - (precio * descuento / 100);
+
+
+        if (precioConDescuento) {
+
+            precioConDescuento.textContent =
+                `Precio original: Q${precio.toFixed(2)} | ` +
+                `Precio con descuento: Q${precioFinal.toFixed(2)}`;
+        }
+    }
+
+
+    /* =====================================================
+       REINICIAR DESCUENTO
+    ===================================================== */
+
+    function reiniciarDescuento() {
+
+        if (activarDescuento) {
+            activarDescuento.checked = false;
+        }
+
+        if (campoDescuento) {
+            campoDescuento.hidden = true;
+        }
+
+        if (inputDescuento) {
+            inputDescuento.value = "";
+        }
+
+        if (precioConDescuento) {
+
+            precioConDescuento.textContent =
+                "El precio descontado se calculará automáticamente.";
+        }
+    }
 
 
     /* =====================================================
@@ -604,6 +754,8 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         }
 
+        reiniciarDescuento();
+
 
         if (inputGenero) {
 
@@ -672,6 +824,8 @@ document.addEventListener("DOMContentLoaded", async function () {
             formulario.reset();
 
         }
+
+        reiniciarDescuento();
 
 
         if (inputGenero) {
@@ -878,6 +1032,48 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
         /* ================================================
+           VALIDAR DESCUENTO
+        ================================================= */
+
+        let descuento = 0;
+
+        let precioFinal = precio;
+
+
+        if (activarDescuento?.checked) {
+
+            descuento =
+                Number(inputDescuento?.value);
+
+
+            if (
+                !Number.isFinite(descuento) ||
+                descuento < 1 ||
+                descuento > 99 ||
+                inputDescuento?.value.trim() === ""
+            ) {
+
+                alert(
+                    "Ingresa un porcentaje de descuento válido entre 1 y 99."
+                );
+
+                inputDescuento?.focus();
+
+                return;
+            }
+
+
+            precioFinal =
+                Number(
+                    (
+                        precio -
+                        (precio * descuento / 100)
+                    ).toFixed(2)
+                );
+        }
+
+
+        /* ================================================
            BOTÓN
         ================================================= */
 
@@ -1012,6 +1208,12 @@ document.addEventListener("DOMContentLoaded", async function () {
                     precio:
                         precio,
 
+                    descuento:
+                        descuento,
+
+                    precio_final:
+                        precioFinal,
+
                     stock:
                         stock,
 
@@ -1102,6 +1304,12 @@ document.addEventListener("DOMContentLoaded", async function () {
 
                     precio:
                         precio,
+
+                    descuento:
+                        descuento,
+
+                    precio_final:
+                        precioFinal,
 
                     stock:
                         stock,
@@ -1202,7 +1410,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     /* =====================================================
        COMPATIBILIDAD CON TU HTML
-       
+
        Tu botón puede tener:
        onclick="guardarHoodie()"
     ===================================================== */
@@ -1334,6 +1542,40 @@ document.addEventListener("DOMContentLoaded", async function () {
                     "";
 
             }
+
+
+            /* ============================================
+               RECUPERAR DESCUENTO
+            ============================================ */
+
+            const descuentoGuardado =
+                Number(data.descuento || 0);
+
+
+            if (activarDescuento) {
+
+                activarDescuento.checked =
+                    descuentoGuardado > 0;
+            }
+
+
+            if (campoDescuento) {
+
+                campoDescuento.hidden =
+                    descuentoGuardado <= 0;
+            }
+
+
+            if (inputDescuento) {
+
+                inputDescuento.value =
+                    descuentoGuardado > 0
+                        ? descuentoGuardado
+                        : "";
+            }
+
+
+            actualizarPrecioDescuento();
 
 
             /* ============================================
@@ -1843,6 +2085,13 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         }
     );
+
+
+    /* =====================================================
+       INICIALIZACIÓN DE DESCUENTOS
+    ===================================================== */
+
+    configurarDescuento();
 
 
     /* =====================================================
