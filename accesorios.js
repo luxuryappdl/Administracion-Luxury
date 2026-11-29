@@ -18,15 +18,16 @@
    CARPETA:
    accesorios
 
+   DESCUENTOS:
+   - descuento
+   - precio_final
+
    IMPORTANTE:
    ACCESORIOS SE MANEJA EXCLUSIVAMENTE AQUÍ.
 
    NO USA:
    - localStorage
    - sessionStorage
-   - descuentos
-   - precio_final
-   - precio_original
 ========================================================= */
 
 document.addEventListener("DOMContentLoaded", async function () {
@@ -100,12 +101,135 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
     /* =====================================================
+       ELEMENTOS DE DESCUENTO
+    ====================================================== */
+
+    const activarDescuento =
+        document.getElementById("activarDescuento");
+
+    const campoDescuento =
+        document.getElementById("campoDescuento");
+
+    const inputDescuento =
+        document.getElementById("descuentoProducto");
+
+    const precioConDescuento =
+        document.getElementById("precioConDescuento");
+
+
+    /* =====================================================
        VARIABLES
     ====================================================== */
 
     let editandoId = null;
 
     let imagenActual = null;
+
+
+    /* =====================================================
+       CONFIGURAR DESCUENTOS
+    ====================================================== */
+
+    function configurarDescuento() {
+
+        if (activarDescuento && campoDescuento) {
+
+            activarDescuento.addEventListener(
+                "change",
+                function () {
+
+                    campoDescuento.hidden =
+                        !this.checked;
+
+                    if (
+                        !this.checked &&
+                        inputDescuento
+                    ) {
+
+                        inputDescuento.value = "";
+                    }
+
+                    actualizarPrecioDescuento();
+                }
+            );
+        }
+
+
+        if (inputPrecio) {
+
+            inputPrecio.addEventListener(
+                "input",
+                actualizarPrecioDescuento
+            );
+        }
+
+
+        if (inputDescuento) {
+
+            inputDescuento.addEventListener(
+                "input",
+                actualizarPrecioDescuento
+            );
+        }
+    }
+
+
+    /* =====================================================
+       ACTUALIZAR PRECIO CON DESCUENTO
+    ====================================================== */
+
+    function actualizarPrecioDescuento() {
+
+        if (!activarDescuento?.checked) {
+
+            if (precioConDescuento) {
+
+                precioConDescuento.textContent =
+                    "El producto no tiene descuento.";
+            }
+
+            return;
+        }
+
+
+        const precio =
+            Number(inputPrecio?.value);
+
+        const descuento =
+            Number(inputDescuento?.value);
+
+
+        if (
+            !Number.isFinite(precio) ||
+            precio < 0 ||
+            inputPrecio?.value.trim() === "" ||
+            !Number.isFinite(descuento) ||
+            descuento < 1 ||
+            descuento > 99 ||
+            inputDescuento?.value.trim() === ""
+        ) {
+
+            if (precioConDescuento) {
+
+                precioConDescuento.textContent =
+                    "Ingresa un precio y descuento válidos.";
+            }
+
+            return;
+        }
+
+
+        const precioFinal =
+            precio - (precio * descuento / 100);
+
+
+        if (precioConDescuento) {
+
+            precioConDescuento.textContent =
+                `Precio original: Q${precio.toFixed(2)} | ` +
+                `Precio con descuento: Q${precioFinal.toFixed(2)}`;
+        }
+    }
 
 
     /* =====================================================
@@ -170,13 +294,6 @@ document.addEventListener("DOMContentLoaded", async function () {
             }
 
 
-            /* =================================================
-               SEGURIDAD EXTRA
-
-               ESTE ARCHIVO SOLO PUEDE MOSTRAR:
-               categoria_id = 5
-            ================================================== */
-
             const accesorios =
                 (data || []).filter(
                     producto =>
@@ -228,6 +345,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     /* =====================================================
        RENDERIZAR ACCESORIOS
+       DISEÑO ORIGINAL CONSERVADO
     ====================================================== */
 
     function renderizarAccesorios(productos) {
@@ -305,16 +423,10 @@ document.addEventListener("DOMContentLoaded", async function () {
                     return `
                         <article class="producto-card">
 
-                            <!-- =================================
-                                 IMAGEN
-                            ================================== -->
-
                             <div class="producto-imagen-container">
 
                                 ${imagen
-
                             ?
-
                             `
                                         <img
                                             src="${imagen}"
@@ -322,24 +434,16 @@ document.addEventListener("DOMContentLoaded", async function () {
                                             class="producto-imagen"
                                         >
                                     `
-
                             :
-
                             `
                                         <div class="sin-imagen">
-
                                             <i class="fa-solid fa-gem"></i>
-
                                         </div>
                                     `
                         }
 
                             </div>
 
-
-                            <!-- =================================
-                                 INFORMACIÓN
-                            ================================== -->
 
                             <div class="producto-info">
 
@@ -354,17 +458,13 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
                                 ${descripcion
-
                             ?
-
                             `
                                         <p class="producto-descripcion">
                                             ${descripcion}
                                         </p>
                                     `
-
                             :
-
                             ""
                         }
 
@@ -384,10 +484,6 @@ document.addEventListener("DOMContentLoaded", async function () {
 
                                 </div>
 
-
-                                <!-- =============================
-                                     ACCIONES
-                                ============================== -->
 
                                 <div class="producto-acciones">
 
@@ -453,16 +549,6 @@ document.addEventListener("DOMContentLoaded", async function () {
             String(imagen)
                 .replace(/^\/+/, "");
 
-
-        /* =================================================
-           Si la BD contiene:
-
-           productos/accesorios/imagen.jpg
-
-           quitamos:
-
-           productos/
-        ================================================== */
 
         if (
             ruta.startsWith(
@@ -542,6 +628,32 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
     /* =====================================================
+       REINICIAR DESCUENTO
+    ====================================================== */
+
+    function reiniciarDescuento() {
+
+        if (activarDescuento) {
+            activarDescuento.checked = false;
+        }
+
+        if (campoDescuento) {
+            campoDescuento.hidden = true;
+        }
+
+        if (inputDescuento) {
+            inputDescuento.value = "";
+        }
+
+        if (precioConDescuento) {
+
+            precioConDescuento.textContent =
+                "El precio descontado se calculará automáticamente.";
+        }
+    }
+
+
+    /* =====================================================
        ABRIR MODAL
     ====================================================== */
 
@@ -569,6 +681,9 @@ document.addEventListener("DOMContentLoaded", async function () {
             inputGenero.value =
                 "unisex";
         }
+
+
+        reiniciarDescuento();
 
 
         if (vistaPrevia) {
@@ -627,6 +742,9 @@ document.addEventListener("DOMContentLoaded", async function () {
             inputGenero.value =
                 "unisex";
         }
+
+
+        reiniciarDescuento();
 
 
         if (vistaPrevia) {
@@ -743,10 +861,6 @@ document.addEventListener("DOMContentLoaded", async function () {
             );
 
 
-        /* =================================================
-           VALIDAR GÉNERO
-        ================================================== */
-
         genero =
             normalizarGenero(genero);
 
@@ -769,7 +883,8 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         if (
             Number.isNaN(precio) ||
-            precio < 0
+            precio < 0 ||
+            inputPrecio?.value.trim() === ""
         ) {
 
             alert(
@@ -784,7 +899,8 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         if (
             Number.isNaN(stock) ||
-            stock < 0
+            stock < 0 ||
+            inputStock?.value.trim() === ""
         ) {
 
             alert(
@@ -798,12 +914,57 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
         /* =================================================
+           VALIDAR DESCUENTO
+        ================================================== */
+
+        let descuento = 0;
+
+        let precioFinal = precio;
+
+
+        if (activarDescuento?.checked) {
+
+            descuento =
+                Number(inputDescuento?.value);
+
+
+            if (
+                !Number.isFinite(descuento) ||
+                descuento < 1 ||
+                descuento > 99 ||
+                inputDescuento?.value.trim() === ""
+            ) {
+
+                alert(
+                    "Ingresa un porcentaje de descuento válido entre 1 y 99."
+                );
+
+                inputDescuento?.focus();
+
+                return;
+            }
+
+
+            precioFinal =
+                Number(
+                    (
+                        precio -
+                        (precio * descuento / 100)
+                    ).toFixed(2)
+                );
+        }
+
+
+        /* =================================================
            BOTÓN
         ================================================== */
 
         const botonGuardar =
             document.getElementById(
                 "btnGuardarAccesorio"
+            ) ||
+            formulario?.querySelector(
+                "button[type='submit']"
             );
 
 
@@ -822,15 +983,17 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
 
 
+        let rutaImagen =
+            imagenActual;
+
+        let nuevaImagenSubida = null;
+
+
         try {
 
             /* ============================================
-               IMAGEN
+               SUBIR IMAGEN
             ============================================ */
-
-            let rutaImagen =
-                imagenActual;
-
 
             if (
                 inputImagen?.files?.length
@@ -881,23 +1044,9 @@ document.addEventListener("DOMContentLoaded", async function () {
                 }
 
 
-                rutaImagen =
-                    ruta;
+                rutaImagen = ruta;
 
-
-                /* ============================================
-                   SI ESTAMOS EDITANDO Y HAY IMAGEN ANTERIOR
-                ============================================ */
-
-                if (
-                    editandoId &&
-                    imagenActual
-                ) {
-
-                    await eliminarImagenStorage(
-                        imagenActual
-                    );
-                }
+                nuevaImagenSubida = ruta;
             }
 
 
@@ -920,6 +1069,12 @@ document.addEventListener("DOMContentLoaded", async function () {
 
                     precio:
                         precio,
+
+                    descuento:
+                        descuento,
+
+                    precio_final:
+                        precioFinal,
 
                     stock:
                         stock,
@@ -962,24 +1117,23 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
                 if (error) {
-
-                    /* ========================================
-                       SI FALLÓ Y SUBIMOS UNA IMAGEN NUEVA
-                    ======================================== */
-
-                    if (
-                        inputImagen?.files?.length &&
-                        rutaImagen &&
-                        rutaImagen !== imagenActual
-                    ) {
-
-                        await eliminarImagenStorage(
-                            rutaImagen
-                        );
-                    }
-
-
                     throw error;
+                }
+
+
+                /* ========================================
+                   ELIMINAR IMAGEN ANTERIOR
+                   SOLO SI LA ACTUALIZACIÓN FUNCIONÓ
+                ======================================== */
+
+                if (
+                    nuevaImagenSubida &&
+                    imagenActual
+                ) {
+
+                    await eliminarImagenStorage(
+                        imagenActual
+                    );
                 }
 
 
@@ -1009,6 +1163,12 @@ document.addEventListener("DOMContentLoaded", async function () {
                     precio:
                         precio,
 
+                    descuento:
+                        descuento,
+
+                    precio_final:
+                        precioFinal,
+
                     stock:
                         stock,
 
@@ -1036,15 +1196,6 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
                 if (error) {
-
-                    if (rutaImagen) {
-
-                        await eliminarImagenStorage(
-                            rutaImagen
-                        );
-                    }
-
-
                     throw error;
                 }
 
@@ -1070,6 +1221,18 @@ document.addEventListener("DOMContentLoaded", async function () {
                 "Error guardando accesorio:",
                 error
             );
+
+
+            /* ============================================
+               LIMPIAR IMAGEN NUEVA SI FALLÓ EL GUARDADO
+            ============================================ */
+
+            if (nuevaImagenSubida) {
+
+                await eliminarImagenStorage(
+                    nuevaImagenSubida
+                );
+            }
 
 
             alert(
@@ -1158,8 +1321,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
                 imagenActual =
-                    data.imagen ||
-                    null;
+                    data.imagen || null;
 
 
                 /* ============================================
@@ -1215,13 +1377,46 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
                 /* ============================================
+                   RECUPERAR DESCUENTO
+                ============================================ */
+
+                const descuentoGuardado =
+                    Number(data.descuento || 0);
+
+
+                if (activarDescuento) {
+
+                    activarDescuento.checked =
+                        descuentoGuardado > 0;
+                }
+
+
+                if (campoDescuento) {
+
+                    campoDescuento.hidden =
+                        descuentoGuardado <= 0;
+                }
+
+
+                if (inputDescuento) {
+
+                    inputDescuento.value =
+                        descuentoGuardado > 0
+                            ? descuentoGuardado
+                            : "";
+                }
+
+
+                actualizarPrecioDescuento();
+
+
+                /* ============================================
                    LIMPIAR INPUT IMAGEN
                 ============================================ */
 
                 if (inputImagen) {
 
-                    inputImagen.value =
-                        "";
+                    inputImagen.value = "";
                 }
 
 
@@ -1246,8 +1441,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                             <img
                                 src="${imagen}"
                                 alt="${escaparHTML(
-                            data.nombre ||
-                            "Accesorio"
+                            data.nombre || "Accesorio"
                         )}"
                             >
                         `;
@@ -1328,10 +1522,6 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             try {
 
-                /* ============================================
-                   OBTENER PRODUCTO
-                ============================================ */
-
                 const {
                     data: producto,
                     error: errorBusqueda
@@ -1370,10 +1560,6 @@ document.addEventListener("DOMContentLoaded", async function () {
                 }
 
 
-                /* ============================================
-                   ELIMINAR REGISTRO
-                ============================================ */
-
                 const {
                     error: errorEliminar
                 } =
@@ -1398,10 +1584,6 @@ document.addEventListener("DOMContentLoaded", async function () {
                     throw errorEliminar;
                 }
 
-
-                /* ============================================
-                   ELIMINAR IMAGEN
-                ============================================ */
 
                 if (producto.imagen) {
 
@@ -1453,10 +1635,6 @@ document.addEventListener("DOMContentLoaded", async function () {
             String(imagen);
 
 
-        /* ================================================
-           SI ES URL COMPLETA
-        ================================================= */
-
         if (
             ruta.startsWith("http://") ||
             ruta.startsWith("https://")
@@ -1476,8 +1654,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
                 ruta =
                     ruta.substring(
-                        posicion +
-                        marcador.length
+                        posicion + marcador.length
                     );
 
             } else {
@@ -1487,26 +1664,12 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
 
 
-        /* ================================================
-           ELIMINAR BARRAS INICIALES
-        ================================================= */
-
         ruta =
             ruta.replace(
                 /^\/+/,
                 ""
             );
 
-
-        /* ================================================
-           SI VIENE:
-
-           productos/accesorios/imagen.jpg
-
-           QUITAMOS:
-
-           productos/
-        ================================================= */
 
         if (
             ruta.startsWith(
@@ -1525,14 +1688,6 @@ document.addEventListener("DOMContentLoaded", async function () {
             return;
         }
 
-
-        /* ================================================
-           SEGURIDAD:
-
-           SOLO BORRAR DENTRO DE:
-
-           accesorios/
-        ================================================= */
 
         if (
             !ruta.startsWith(
@@ -1682,8 +1837,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             function (evento) {
 
                 if (
-                    evento.target ===
-                    modalProducto
+                    evento.target === modalProducto
                 ) {
 
                     cerrarModal();
@@ -1730,6 +1884,13 @@ document.addEventListener("DOMContentLoaded", async function () {
             }
         );
     }
+
+
+    /* =====================================================
+       INICIALIZACIÓN DE DESCUENTOS
+    ====================================================== */
+
+    configurarDescuento();
 
 
     /* =====================================================
